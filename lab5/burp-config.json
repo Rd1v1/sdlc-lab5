@@ -1,0 +1,8 @@
+{
+  "proxy": {
+    "request_listeners": [{"listener_port": 8080, "listen_mode": "all_interfaces", "running": true, "certificate_mode": "per_host"}],
+    "intercept_client_requests": {"do_intercept": false},
+    "intercept_server_responses": {"do_intercept": false}
+  },
+  "project_options": {"misc": {"logging": {"requests": {"proxy": "/data/http.log"}, "responses": {"proxy": "/data/http.log"}}}}
+}

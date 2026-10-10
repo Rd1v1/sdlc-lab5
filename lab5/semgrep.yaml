@@ -1,0 +1,14 @@
+rules:
+  - id: dvwa-request-to-sql
+    languages: [php]
+    mode: taint
+    message: GET input reaches an SQL execution sink (CWE-89); bind parameters.
+    severity: ERROR
+    pattern-sources:
+      - pattern: $_GET[$KEY]
+    pattern-sinks:
+      - pattern: mysqli_query($DB, $SQL)
+      - pattern: $DB->query($SQL)
+    metadata:
+      cwe: CWE-89
+      scope: DVWA educational source
