@@ -1,7 +1,0 @@
-{
-  "exit": 0,
-  "target": "http://127.0.0.1:4281",
-  "detection_only": true,
-  "detected": false,
-  "expected_result_verified": true
-}
