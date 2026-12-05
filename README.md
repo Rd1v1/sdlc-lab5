@@ -1,28 +1,21 @@
-# LAB 5 — запуск
+# Лабораторная № 5 — статический анализ и параметризованный SQL
 
-Команды выполняются в PowerShell из корня репозитория. Требуется Python 3.13+.
-Для контейнеров нужен запущенный Docker Desktop с Linux engine.
+Учебный каталог принимает числовой идентификатор, передаёт его в SQLite как параметр и открывает соединение поиска только для чтения.
+
+[Отчёт, результаты анализа и команды Semgrep](labs4-8/lab5/README.md)
+
+## Подготовка и тесты
+
+Выполните команды PowerShell из корня репозитория.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
-powershell -ExecutionPolicy Bypass -File scripts/setup-lab-tools.ps1
-powershell -ExecutionPolicy Bypass -File scripts/run-labs.ps1 start
-powershell -ExecutionPolicy Bypass -File scripts/scan-labs.ps1
-powershell -ExecutionPolicy Bypass -File scripts/start-analyzers.ps1
+python -m venv labs4-8/.venv
+labs4-8/.venv/Scripts/python.exe -m pip install -r labs4-8/requirements.txt
+labs4-8/.venv/Scripts/python.exe -m unittest discover -s labs4-8/lab5 -v
 ```
 
-DVWA: http://127.0.0.1:4280; защищённый сайт: http://127.0.0.1:4281. Учебный вход: `admin` / `password`. Стенды LAB 4, 5 и 8 запускайте по одному.
-
-Дождитесь `UP` на http://127.0.0.1:9000/api/system/status. При первом запуске Burp выполните `docker attach sdlc-lab5-burp`, прочитайте и примите лицензию в его консоли, затем отсоединитесь сочетанием Ctrl+P, Ctrl+Q. Proxy: `127.0.0.1:18081`.
+## Запуск локального сервиса
 
 ```powershell
-.venv/Scripts/python.exe lab5/sonar.py
-.venv/Scripts/python.exe -m lab5.burp_probe
-.venv/Scripts/python.exe scripts/test.py
-```
-
-Результаты сканирования появятся в `artifacts/labs4-8`. Остановка:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run-labs.ps1 stop
+labs4-8/.venv/Scripts/python.exe labs4-8/lab5/main.py
 ```

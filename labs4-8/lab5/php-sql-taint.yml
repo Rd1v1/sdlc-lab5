@@ -1,0 +1,17 @@
+rules:
+  - id: php-request-data-in-sql-query
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: HTTP input reaches a raw SQL query. Bind the value as a parameter.
+    metadata:
+      cwe: "CWE-89"
+      technology: [php, sqlite, mysql]
+    pattern-sources:
+      - pattern: $_GET[$KEY]
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysqli_query($CONNECTION, $SQL, ...)
+              - pattern: $CONNECTION->query($SQL, ...)
+          - focus-metavariable: $SQL
