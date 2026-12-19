@@ -1,1 +1,3 @@
-# Standard-library runtime: no external packages.
+-r labs4-8/requirements.txt
+-r labs4-8/lab5/requirements-analysis.txt
+-c requirements-win.lock
