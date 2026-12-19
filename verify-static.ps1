@@ -15,7 +15,10 @@ if ($Source) {
 }
 if ((Get-FileHash $target).Hash -ne $sha) { throw 'Unexpected PHP source hash' }
 $env:PYTHONUTF8 = '1'
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 & .\.venv\Scripts\semgrep.exe scan --metrics=off --disable-version-check --no-git-ignore --config "$lab/php-sql-taint.yml" --json --output "$out/semgrep-dvwa.json" $target
+$ErrorActionPreference = $prevEap
 if ($LASTEXITCODE) { throw "Semgrep exited with $LASTEXITCODE" }
 $scan = Get-Content "$out/semgrep-dvwa.json" -Raw | ConvertFrom-Json
 $lines = ($scan.results | ForEach-Object { $_.start.line } | Sort-Object) -join ','
