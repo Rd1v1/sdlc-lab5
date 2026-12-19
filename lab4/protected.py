@@ -38,8 +38,12 @@ class Store:
                 INSERT OR IGNORE INTO objects VALUES(2, 'Persistent SQLite record');
             ''')
             if not db.execute('SELECT 1 FROM users WHERE name=?', ('admin',)).fetchone():
+                # CWE-256/916: пароль никогда не хранится открыто — только scrypt
+                # с уникальной солью на пользователя (замена md5/sha1 из DVWA).
                 salt = secrets.token_bytes(16)
                 db.execute('INSERT INTO users VALUES(?,?,?)', ('admin', salt, self.derive(password, salt)))
+        # Фиктивная соль для несуществующих логинов: хэш всё равно вычисляется,
+        # поэтому время ответа не выдаёт, существует ли учётная запись (CWE-203).
         self.dummy_salt = secrets.token_bytes(16)
 
     @contextmanager
@@ -53,6 +57,7 @@ class Store:
 
     @staticmethod
     def derive(password, salt):
+        # CWE-916: медленная память-затратная функция scrypt вместо хэша из БД DVWA.
         return hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1)
 
     def nonce(self, sid):
@@ -70,6 +75,9 @@ class Store:
     def login(self, sid, token, username, password, ip):
         with self.lock, self.connect() as db:
             session = self.sessions.pop(sid, None)  # one use, even on failed login
+            # CWE-352/360: CSRF-токен одноразовый (pop выше) и сравнивается
+            # за постоянное время hmac.compare_digest — уязвим к таймингам и
+            # не переиспользуется после неудачного входа.
             now = self.clock()
             if not session or session[1] <= now or not token.isascii() or not hmac.compare_digest(session[0], token):
                 return 403
@@ -78,6 +86,9 @@ class Store:
             username = username.casefold()
             # Account key survives new sessions / source-IP changes. IP key bounds
             # password spraying. BEGIN IMMEDIATE serializes other app processes.
+            # CWE-307 (overly restrictive attempts): в DVWA нет лимитов — здесь
+            # не более 3 попыток в 60 секунд отдельно на пользователя и на IP;
+            # BEGIN IMMEDIATE не даёт параллельным процессам сбросить счётчик.
             keys = ('user:' + username, 'ip:' + ip)
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM attempts WHERE until<=?', (now,))
@@ -89,6 +100,8 @@ class Store:
                 db.execute('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1', (key, now + 60))
             row = db.execute('SELECT salt,digest FROM users WHERE name=?', (username,)).fetchone()
             digest = self.derive(password, row[0] if row else self.dummy_salt)
+            # CWE-208: сравнение дайгестов через hmac.compare_digest —
+            # без утечки по времени посимвольно (в DVWA сравнивали == ).
             if row and hmac.compare_digest(digest, row[1]):
                 # Keep the IP budget so successful logins cannot erase spraying limits.
                 db.execute('DELETE FROM attempts WHERE key=?', (keys[0],))
@@ -97,6 +110,9 @@ class Store:
 
     def lookup(self, selector):
         # Exact parameter binding is the SQLi fix; validation is additional defense.
+        # CWE-89 (главная уязвимость ЛР5): $id из GET больше не конкатенируется
+        # в SQL — только плейсхолдер ? и привязка int(selector). Предварительная
+        # валидация (только цифры, ≤9 символов) — второй эшелон защиты.
         if not selector.isascii() or not selector.isdecimal() or len(selector) > 9:
             return None
         with self.connect() as db:
@@ -111,6 +127,8 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, status, body, cookie=None):
+        # CWE-1021/693: базовый набор защитных заголовков (CSP с хэшем только
+        # нашего стиля, nosniff, no-referrer, frame-ancestors 'none').
         document = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDLC laboratory</title><style>' + STYLE + '</style><main>' + body + '<footer>Local SDLC lab · GET interface required by assignment · SQLite persistence</footer></main></html>'
         payload = document.encode('utf-8')
         self.send_response(status)
@@ -121,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'sha256-" + STYLE_HASH + "'; form-action 'self'; frame-ancestors 'none'")
         if cookie:
+            # CWE-614/1275: сессия не читается скриптами (HttpOnly) и не
+            # уходит на сторонние сайты (SameSite=Strict).
             self.send_header('Set-Cookie', f'sid={cookie}; HttpOnly; SameSite=Strict; Path=/')
         if status == 429:
             self.send_header('Retry-After', '60')
@@ -128,6 +148,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
+        # CWE-400/20: жёсткие границы запроса — длина URL, число полей и
+        # запрет дублей параметров (защита от parameter pollution).
         if len(self.path) > 4096:
             return self.send(414, 'Request too long')
         url = urlsplit(self.path)
@@ -145,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, '<h1>Secure SDLC laboratory</h1><p>LAB 4 / 5 / 8</p><a href="/vulnerabilities/brute/">Authentication</a><br><a href="/vulnerabilities/sqli/?id=1">Database object</a>')
         if url.path in ('/vulnerabilities/sqli/', '/vulnerabilities/sqli_blind/'):
             # LAB5 wording lists login fields; username is supported as legacy selector.
+            # CWE-79 (XSS): имя объекта экранируется html.escape перед выводом
+            # в HTML — сохранённые в БД теги не исполняются браузером.
             row = store.lookup(q.get('id', q.get('username', '')))
             return self.send(200 if row else 404, f'<h1>Object {row[0]}</h1><p>{html.escape(row[1])}</p>' if row else 'User ID is MISSING from the database.')
         if url.path != '/vulnerabilities/brute/':
