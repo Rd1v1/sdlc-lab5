@@ -12,8 +12,8 @@
 | Создать собственную систему поиска | Запрос с параметром и соединение только для чтения | Проверка исходника обработчика | [main.py](labs4-8/lab5/main.py) | PASS |
 | Сохранить GET и названия параметров | Поддержаны две формы из методички с ограничениями ниже | Проверены обе формы, POST отклонён с 405 | [Тесты](labs4-8/lab5/test_main.py) | PASS |
 | Проверить объект и ошибки | 1 → 200, 99 → 404, пустой, некорректный или повторный id → 400 | Шесть тестов с отдельными базами | [Протокол](evidence/tests.txt) | PASS |
-| Использовать sqlmap для динамического поиска | Булевы техники, only-detection, ревизия sqlmap c36d056 | DVWA: `detected: true`; защищённый сайт: `detected: false` | [Вердикты](artifacts/labs4-8/sqlmap-dvwa/verdict.json) · [Вердикт fixed](artifacts/labs4-8/sqlmap-fixed/verdict.json) | PASS |
-| Использовать Burp для динамического поиска | Реальный прокси Burp в контейнере `sdlc-lab5-burp`, порт 18081 | Четыре булевых запроса через прокси; DVWA различает условия, защищённый сайт — нет | [Проба](artifacts/labs4-8/burp-probe.json) · [Журнал прокси](artifacts/labs4-8/burp-http-redacted.log) | PASS |
+| Использовать sqlmap для динамического поиска | Булевы техники, only-detection, ревизия sqlmap c36d056 | DVWA: `detected: true`; защищённый сайт: `detected: false` | [Вердикты](labs4-8/lab5/artifacts/sqlmap-dvwa-verdict.json) · [Вердикт fixed](labs4-8/lab5/artifacts/sqlmap-fixed-verdict.json) | PASS |
+| Использовать Burp для динамического поиска | Реальный прокси Burp в контейнере `sdlc-lab5-burp`, порт 18081 | Четыре булевых запроса через прокси; DVWA различает условия, защищённый сайт — нет | [Проба](labs4-8/lab5/artifacts/burp-probe.json) · [Журнал прокси](labs4-8/lab5/artifacts/burp-http-redacted.log) | PASS |
 
 ## Код-ревью
 
